@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;background:#f1f2f6;color:#333;font-family:system-ui,sans-serif;padding:8px}h1{background:#fff;text-align:center;margin:0 0 8px;padding:30px 10px}#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}#g button{display:flex;align-items:center;border:0;background:#fff;padding:0;font:700 16px system-ui;color:#333;text-align:left;gap:14px}#g button:active{transform:scale(.97)}#g i{width:72px;height:72px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:32px}#g button.d{opacity:.55}#m{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px}#b{background:#fff;border-radius:16px;padding:22px;max-width:340px;width:100%;text-align:center}#e{font-size:70px;animation:p 1s ease-in-out infinite alternate}@keyframes p{to{transform:scale(1.2) rotate(10deg)}}#a{font:700 16px system-ui;border:0;border-radius:99px;background:#00b894;color:#fff;padding:12px 22px;margin:6px}#c{background:#999}</style></head><body><h1>Share This Page<br><small id="n"></small></h1><div id="g"></div><div id="m"><div id="b"><div id="e"></div><h2 id="t"></h2><p id="x"></p><button id="a"></button><button id="a2" hidden></button><button id="c" style="border:0;border-radius:99px;color:#fff;padding:12px 22px">Close</button></div></div><script>
+var L=`Link|🔗|00b894|You tie the page to a chain link. It is now very secure.|Pull the chain
+Screenshot|📸|a29bfe|Say cheese! The page blinked.|Take it again
+Meme|😂|ff7675|Your meme: “Me opening one game before homework.”|Make it funnier
+Email|✉️|0984e3|The email flew into the spam folder.|Rescue it
+Printer|🖨️|00cec9|Printing page 1 of 9,999...|Add more paper
+Letter|📮|6c9bd2|A pigeon will deliver it in 3 to 5 business years.|Feed the pigeon
+Text|💬|2ecc71|Friend replied: “k”.|Text again
+Facebook|👍|3b5998|Your aunt liked it twice.|Poke the aunt
+Twitter|🐦|1da1f2|The bird read it and chirped.|Chirp back
+Instagram|🌅|9b6a55|Added 14 filters. The page is now orange.|One more filter
+Reddit|👽|ff4500|First comment: “Repost.”|Upvote yourself
+Snapchat|👻|f5e500|The page vanishes in 3 seconds.|Boo
+YouTube|▶️|ff0000|Don't forget to like and subscribe!|Smash like
+Tumblr|📓|35506f|Reblogged by a mysterious cat.|Pet the cat
+Pinterest|📌|c8232c|Pinned to a board called “Someday”.|Pin harder
+LinkedIn|💼|0077b5|You are thrilled to announce this page.|Add 20 hashtags
+WhatsApp|📞|25d366|Sent to the family group. Grandma is typing...|Wait
+MySpace|🧑‍🤝‍🧑|6699cc|Tom is your only friend here.|Say hi to Tom
+WordPress|📝|21759b|You started a blog. Readers: you.|Refresh stats
+AirBnb|🏠|ff5a5f|The page is rented. Cleaning fee: 500 cookies.|Pay cookies
+Uber|🚕|000000|Your driver is 2 minutes away. Still. Forever.|Check again
+Spotify|🎵|1db954|The page is now a song. It is mostly silence.|Replay
+VK|🌍|45668e|The page travelled very far.|Wave
+Maps|📍|db3236|You are here. So is the page.|Zoom in
+Fax|📠|636e72|BEEEEP KRRRR BEEEP.|Beep back
+Bottle|🍾|0a8f8f|Thrown into the ocean. A fish is reading it.|Wave at fish
+Rocket|🚀|2d3436|Sent to space. Aliens left it on seen.|Launch again
+Smoke Signal|🔥|e17055|Your neighbours called the fire brigade.|Fan the smoke
+Shout|📢|fdcb6e|SHARE! THIS! PAGE!|SHOUT LOUDER
+Majority Builds|🏆|d4a017|The best way to share. Respect.|Take a bow`.split('\n').map(function(r){return r.split('|')}),s={},i=0,$=function(x){return document.getElementById(x)},cur,k=0;
+function count(){$('n').textContent=Object.keys(s).length+' / '+L.length+' shared'}
+L.forEach(function(a){var b=document.createElement('button');b.innerHTML='<i style="background:#'+a[2]+'">'+a[1]+'</i><span>Share with '+a[0]+'</span>';b.onclick=function(){cur=a;k=0;s[a[0]]=1;b.className='d';count();$('e').textContent=a[1];$('t').textContent='Share with '+a[0];$('x').textContent=a[3];$('a').textContent=a[4];$('a2').hidden=a[0]!=='Link';$('a2').textContent='Copy real link';$('a2').id='a2';$('m').style.display='flex'};$('g').appendChild(b)});
+$('a').onclick=function(){k++;$('e').textContent=cur[1].repeat(Math.min(k+1,5));$('e').style.fontSize=Math.max(36,70-k*8)+'px';$('x').textContent=k<5?cur[3]+' (x'+(k+1)+')':Object.keys(s).length===L.length?'You shared it every way. Legend!':'That is enough sharing. Try another one.'};
+$('a2').onclick=function(){var u='https://gokoivot-boop.github.io/majoritybuilds.github.io/';(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){$('x').textContent='Link copied!'},function(){$('x').textContent=u})};
+$('c').onclick=function(){$('m').style.display='none';$('e').style.fontSize=''};count();
+</script></body></html>
