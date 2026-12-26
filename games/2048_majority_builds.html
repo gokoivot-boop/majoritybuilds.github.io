@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>2048 — Majority Builds</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f6f2ea;
+      --bg-subtle: #ede6da;
+      --surface: #fffdf9;
+      --ink: #1a1816;
+      --ink-muted: #6c645a;
+      --border: #ddd3c4;
+      --board-bg: #cfc3b2;
+      --cell-empty: #e3dacb;
+      --accent: #1e1c19;
+      --accent-hover: #332f2a;
+      --shadow-sm: 0 4px 12px rgba(26, 24, 22, 0.06);
+      --shadow-md: 0 12px 30px rgba(26, 24, 22, 0.10);
+      --shadow-lg: 0 24px 60px rgba(26, 24, 22, 0.16);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-hand: 'Patrick Hand', cursive, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top center, #fcf9f3 0%, var(--bg) 55%, var(--bg-subtle) 100%);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    /* Screens */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px) scale(0.985);
+      transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 1;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      z-index: 10;
+    }
+
+    /* Global Top-Right Settings Gear */
+    .settings-trigger {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      z-index: 50;
+      transition: transform 0.25s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .settings-trigger:hover {
+      background: #ffffff;
+      box-shadow: var(--shadow-md);
+      transform: rotate(35deg) scale(1.05);
+    }
+
+    .settings-trigger:active {
+      transform: rotate(65deg) scale(0.95);
+    }
+
+    .settings-trigger svg {
+      width: 22px;
+      height: 22px;
+      stroke-width: 2;
+    }
+
+    /* Home Screen */
+    .home-wrap {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 28px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 253, 249, 0.85);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+
+    .home-title {
+      font-size: clamp(68px, 16vw, 96px);
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      line-height: 0.95;
+      color: var(--ink);
+    }
+
+    .home-subtitle {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      margin-top: -12px;
+      max-width: 300px;
+      line-height: 1.5;
+    }
+
+    .home-actions {
+      width: 100%;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .btn-start {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 18px 28px;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #272420 0%, #141210 100%);
+      color: #fffdf9;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 12px 26px rgba(20, 18, 16, 0.24), inset 0 1px 0 rgba(255,255,255,0.16);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+
+    .btn-start::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.6s ease;
+    }
+
+    .btn-start:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px rgba(20, 18, 16, 0.30), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+
+    .btn-start:hover::after {
+      left: 150%;
+    }
+
+    .btn-start:active {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .btn-resume {
+      width: 100%;
+      padding: 15px 24px;
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .btn-resume:hover:not(:disabled) {
+      background: #ffffff;
+      border-color: #bcae9b;
+      transform: translateY(-1px);
+    }
+
+    .btn-resume:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Game Screen */
+    .game-wrap {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .game-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-right: 58px; /* space for global settings gear */
+      gap: 12px;
+    }
+
+    .game-title {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .scores-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .score-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 14px;
+      min-width: 78px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .score-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .score-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tool-btn {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      background: #ffffff;
+      border-color: #bcae9b;
+      transform: translateY(-1px);
+    }
+
+    .tool-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.97);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .tool-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* Board */
+    .board-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: var(--board-bg);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: var(--shadow-md), inset 0 2px 6px rgba(26, 24, 22, 0.10);
+      border: 2px solid #bfb19e;
+    }
+
+    .grid-bg {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 10px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .grid-cell {
+      background: var(--cell-empty);
+      border-radius: var(--radius-sm);
+      box-shadow: inset 0 2px 4px rgba(26, 24, 22, 0.06);
+    }
+
+    .tiles-layer {
+      position: absolute;
+      inset: 12px;
+      pointer-events: none;
+    }
+
+    .tile {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      transition: transform 0.13s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.13s ease, color 0.13s ease;
+      box-shadow: 0 3px 8px rgba(26, 24, 22, 0.10);
+    }
+
+    .tile-new {
+      animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tile-merged {
+      animation: mergeBump 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 4;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.35); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes mergeBump {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.13); }
+      100% { transform: scale(1); }
+    }
+
+    /* Warm minimalist high-contrast tile palette */
+    .tile-2    { background: #ffffff; color: #1a1816; border: 1px solid #e6ddd0; }
+    .tile-4    { background: #f8f1e4; color: #1a1816; border: 1px solid #dfd3c0; }
+    .tile-8    { background: #eedcc1; color: #1a1816; border: 1px solid #dec7a6; }
+    .tile-16   { background: #e3c49a; color: #1a1816; border: 1px solid #d1ad7e; }
+    .tile-32   { background: #d5aa79; color: #181512; border: 1px solid #c19462; }
+    .tile-64   { background: #b98657; color: #fffdf9; border: 1px solid #a27246; }
+    .tile-128  { background: #8f6b4a; color: #fffdf9; border: 1px solid #79593c; }
+    .tile-256  { background: #6c5139; color: #fffdf9; border: 1px solid #59422e; }
+    .tile-512  { background: #4e3b2b; color: #fffdf9; border: 1px solid #3f2f22; }
+    .tile-1024 { background: #2f2822; color: #fffdf9; border: 1px solid #1f1a16; }
+    .tile-2048 { background: #141210; color: #f6e7cb; border: 1.5px solid #d2b483; box-shadow: 0 8px 20px rgba(20, 18, 16, 0.32); }
+    .tile-super { background: #0d0c0b; color: #fff3d6; border: 1.5px solid #e6c68f; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38); }
+
+    .game-hint {
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    /* Overlay for Game Over / Win inside board */
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-lg);
+      background: rgba(246, 242, 234, 0.90);
+      backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 20;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .board-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay-title {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.03em;
+    }
+
+    .overlay-sub {
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .overlay-btns {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .overlay-btn {
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--accent);
+      color: #fffdf9;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .overlay-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .overlay-btn.secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+    }
+
+    /* Full-Screen Animated Settings View */
+    .settings-screen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top right, #fffdf9 0%, var(--bg) 60%, var(--bg-subtle) 100%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.04) translateY(18px);
+      transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .settings-screen.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1) translateY(0);
+    }
+
+    .settings-header {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 22px 22px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .settings-title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .settings-close {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .settings-close:hover {
+      background: #ffffff;
+      transform: rotate(90deg) scale(1.04);
+    }
+
+    .settings-tabs {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 8px 22px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tab-btn {
+      padding: 12px 10px;
+      border-radius: 12px;
+      background: rgba(255, 253, 249, 0.65);
+      border: 1.5px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      transition: all 0.22s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fffdf9;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .settings-body {
+      flex: 1;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 8px 22px 32px;
+      overflow-y: auto;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: panelFade 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tab-panel.active {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .setting-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .setting-label {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .setting-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* Toggle Switch */
+    .toggle {
+      position: relative;
+      width: 50px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #d8cebf;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.22s ease;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.18);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toggle input:checked + .toggle-slider {
+      background: var(--accent);
+    }
+
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(22px);
+    }
+
+    /* Volume Range */
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: #dfd5c7;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fffdf9;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+      cursor: pointer;
+    }
+
+    .range-val {
+      min-width: 38px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* How to Play list */
+    .howto-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .howto-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fffdf9;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .howto-text {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    /* Owner Tab with Patrick Hand font */
+    .owner-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 24px;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .owner-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .owner-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .owner-field-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .owner-name {
+      font-family: var(--font-hand);
+      font-size: clamp(34px, 7vw, 48px);
+      font-weight: 400;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+
+    .owner-divider {
+      width: 64px;
+      height: 2px;
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .team-name {
+      font-family: var(--font-hand);
+      font-size: clamp(30px, 6vw, 42px);
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      line-height: 1.1;
+      color: #4f4134;
+      text-transform: uppercase;
+    }
+
+    .owner-footer {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 6px;
+    }
+
+    @media (max-width: 420px) {
+      .game-header {
+        padding-right: 52px;
+      }
+      .game-title {
+        font-size: 32px;
+      }
+      .score-card {
+        min-width: 68px;
+        padding: 6px 10px;
+      }
+      .board-shell {
+        padding: 9px;
+      }
+      .tiles-layer {
+        inset: 9px;
+      }
+      .grid-bg {
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global Top-Right Settings Gear -->
+  <button id="openSettingsBtn" class="settings-trigger" aria-label="Settings" title="Settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+
+  <!-- HOME SCREEN -->
+  <section id="homeScreen" class="screen active">
+    <div class="home-wrap">
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <span>Majority Builds</span>
+      </div>
+
+      <h1 class="home-title">2048</h1>
+      <p class="home-subtitle">Minimalist warm edition. Slide, merge, and reach the 2048 tile.</p>
+
+      <div class="home-actions">
+        <button id="startBtn" class="btn-start">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z"/>
+          </svg>
+          <span>START</span>
+        </button>
+
+        <button id="resumeBtn" class="btn-resume">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span>RESUME</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="gameScreen" class="screen">
+    <div class="game-wrap">
+      <div class="game-header">
+        <h2 class="game-title">2048</h2>
+        <div class="scores-row">
+          <div class="score-card">
+            <div class="score-label">Score</div>
+            <div id="scoreVal" class="score-val">0</div>
+          </div>
+          <div class="score-card">
+            <div class="score-label">Best</div>
+            <div id="bestVal" class="score-val">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button id="homeBtn" class="tool-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5"></path>
+            <path d="M5 9.5V20h14V9.5"></path>
+          </svg>
+          <span>Home</span>
+        </button>
+
+        <button id="undoBtn" class="tool-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14 4 9l5-5"></path>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
+          </svg>
+          <span>Undo</span>
+        </button>
+
+        <button id="restartBtn" class="tool-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+          <span>Restart</span>
+        </button>
+      </div>
+
+      <div id="boardShell" class="board-shell">
+        <div class="grid-bg">
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        </div>
+        <div id="tilesLayer" class="tiles-layer"></div>
+
+        <div id="boardOverlay" class="board-overlay">
+          <div id="overlayTitle" class="overlay-title">Game Over</div>
+          <div id="overlaySub" class="overlay-sub">No more moves left.</div>
+          <div class="overlay-btns">
+            <button id="overlayContinueBtn" class="overlay-btn secondary" style="display:none;">Keep Playing</button>
+            <button id="overlayRestartBtn" class="overlay-btn">Try Again</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="game-hint">Use Arrow Keys, WASD, or Swipe to move tiles</div>
+    </div>
+  </section>
+
+  <!-- FULL-SCREEN ANIMATED SETTINGS -->
+  <aside id="settingsScreen" class="settings-screen" aria-hidden="true">
+    <div class="settings-header">
+      <h2 class="settings-title">Settings</h2>
+      <button id="closeSettingsBtn" class="settings-close" aria-label="Close Settings">✕</button>
+    </div>
+
+    <div class="settings-tabs">
+      <button class="tab-btn active" data-tab="general">General</button>
+      <button class="tab-btn" data-tab="howto">How to Play</button>
+      <button class="tab-btn" data-tab="owner">Owner</button>
+    </div>
+
+    <div class="settings-body">
+      <!-- GENERAL TAB -->
+      <div id="tab-general" class="tab-panel active">
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Ambient Music</div>
+              <div class="setting-desc">Warm, soft background melody</div>
+            </div>
+            <label class="toggle">
+              <input id="musicToggle" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="range-wrap">
+            <span class="setting-desc" style="min-width:52px;">Volume</span>
+            <input id="musicVol" type="range" min="0" max="100" value="55" />
+            <span id="musicVolVal" class="range-val">55%</span>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Sound Effects</div>
+              <div class="setting-desc">Crisp slide, merge &amp; button sounds</div>
+            </div>
+            <label class="toggle">
+              <input id="sfxToggle" type="checkbox" checked />
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="range-wrap">
+            <span class="setting-desc" style="min-width:52px;">Volume</span>
+            <input id="sfxVol" type="range" min="0" max="100" value="70" />
+            <span id="sfxVolVal" class="range-val">70%</span>
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Reset Best Score</div>
+              <div class="setting-desc">Clear saved high score from this browser</div>
+            </div>
+            <button id="resetBestBtn" class="tool-btn" style="padding:8px 14px;">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HOW TO PLAY TAB -->
+      <div id="tab-howto" class="tab-panel">
+        <div class="setting-card">
+          <div class="howto-item">
+            <div class="howto-num">1</div>
+            <div class="howto-text"><strong>Move Tiles:</strong> Swipe on mobile or press <strong>Arrow Keys / WASD</strong> on desktop to slide all tiles in one direction.</div>
+          </div>
+          <div class="howto-item">
+            <div class="howto-num">2</div>
+            <div class="howto-text"><strong>Merge Numbers:</strong> When two tiles with the same number collide, they merge into a single tile with double the value.</div>
+          </div>
+          <div class="howto-item">
+            <div class="howto-num">3</div>
+            <div class="howto-text"><strong>Reach 2048:</strong> Keep combining tiles to reach <strong>2048</strong> (and keep playing afterward for a higher score).</div>
+          </div>
+          <div class="howto-item">
+            <div class="howto-num">4</div>
+            <div class="howto-text"><strong>Auto-Save:</strong> Your current match is saved automatically so you can always tap <strong>RESUME</strong> from the Home screen.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OWNER TAB -->
+      <div id="tab-owner" class="tab-panel">
+        <div class="owner-card">
+          <div class="owner-badge">Credits</div>
+
+          <div class="owner-block">
+            <div class="owner-field-label">Owner Name</div>
+            <div class="owner-name">MD GOLAM HOSSAIN MAHIN</div>
+          </div>
+
+          <div class="owner-divider"></div>
+
+          <div class="owner-block">
+            <div class="owner-field-label">Team</div>
+            <div class="team-name">MAJORITY BUILDS</div>
+          </div>
+
+          <div class="owner-footer">Minimalist Warm Edition • 2048</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_GAME = 'mb_2048_state_v2';
+      const STORAGE_BEST = 'mb_2048_best_v2';
+      const STORAGE_PREFS = 'mb_2048_prefs_v2';
+
+      // DOM References
+      const homeScreen = document.getElementById('homeScreen');
+      const gameScreen = document.getElementById('gameScreen');
+      const settingsScreen = document.getElementById('settingsScreen');
+
+      const startBtn = document.getElementById('startBtn');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const homeBtn = document.getElementById('homeBtn');
+      const undoBtn = document.getElementById('undoBtn');
+      const restartBtn = document.getElementById('restartBtn');
+
+      const openSettingsBtn = document.getElementById('openSettingsBtn');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      const scoreVal = document.getElementById('scoreVal');
+      const bestVal = document.getElementById('bestVal');
+      const tilesLayer = document.getElementById('tilesLayer');
+      const boardShell = document.getElementById('boardShell');
+      const boardOverlay = document.getElementById('boardOverlay');
+      const overlayTitle = document.getElementById('overlayTitle');
+      const overlaySub = document.getElementById('overlaySub');
+      const overlayContinueBtn = document.getElementById('overlayContinueBtn');
+      const overlayRestartBtn = document.getElementById('overlayRestartBtn');
+
+      const musicToggle = document.getElementById('musicToggle');
+      const musicVol = document.getElementById('musicVol');
+      const musicVolVal = document.getElementById('musicVolVal');
+      const sfxToggle = document.getElementById('sfxToggle');
+      const sfxVol = document.getElementById('sfxVol');
+      const sfxVolVal = document.getElementById('sfxVolVal');
+      const resetBestBtn = document.getElementById('resetBestBtn');
+
+      // Audio Engine (Soft Warm Ambient + Crisp Satisfying SFX)
+      let audioCtx = null;
+      let musicGain = null;
+      let musicInterval = null;
+      let musicStep = 0;
+
+      const prefs = loadPrefs();
+
+      function loadPrefs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_PREFS);
+          if (raw) return { musicOn: true, musicVol: 0.55, sfxOn: true, sfxVol: 0.70, ...JSON.parse(raw) };
+        } catch {}
+        return { musicOn: true, musicVol: 0.55, sfxOn: true, sfxVol: 0.70 };
+      }
+
+      function savePrefs() {
+        try { localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs)); } catch {}
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          audioCtx = new AC();
+          musicGain = audioCtx.createGain();
+          musicGain.gain.value = prefs.musicOn ? prefs.musicVol * 0.28 : 0;
+          musicGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return true;
+      }
+
+      // Warm ambient chord & kalimba-like soft arpeggio
+      const CHORDS = [
+        [261.63, 329.63, 392.00, 493.88], // Cmaj7
+        [220.00, 261.63, 329.63, 392.00], // Am7
+        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [196.00, 246.94, 293.66, 392.00]  // G6
+      ];
+
+      function playAmbientNote() {
+        if (!audioCtx || !prefs.musicOn || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const chordIdx = Math.floor(musicStep / 4) % CHORDS.length;
+        const chord = CHORDS[chordIdx];
+
+        // Warm soft pad on beat 0 of each chord
+        if (musicStep % 4 === 0) {
+          chord.slice(0, 3).forEach((freq) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq * 0.5, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.11, now + 0.9);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
+            osc.connect(g);
+            g.connect(musicGain);
+            osc.start(now);
+            osc.stop(now + 4.6);
+          });
+        }
+
+        // Gentle melodic pluck
+        const noteFreq = chord[musicStep % chord.length];
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(noteFreq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.18, now + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.35);
+        osc.connect(g);
+        g.connect(musicGain);
+        osc.start(now);
+        osc.stop(now + 1.4);
+
+        musicStep++;
+      }
+
+      function startMusicLoop() {
+        if (!ensureAudio()) return;
+        updateMusicGain();
+        if (!musicInterval) {
+          playAmbientNote();
+          musicInterval = setInterval(playAmbientNote, 1100);
+        }
+      }
+
+      function updateMusicGain() {
+        if (!musicGain || !audioCtx) return;
+        const target = prefs.musicOn ? prefs.musicVol * 0.30 : 0;
+        musicGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.12);
+      }
+
+      // Crisp Satisfying Sound Effects
+      function playSFX(type) {
+        if (!prefs.sfxOn || prefs.sfxVol <= 0) return;
+        if (!ensureAudio()) return;
+        const now = audioCtx.currentTime;
+        const v = prefs.sfxVol * 0.22;
+
+        if (type === 'click') {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(280, now + 0.055);
+          g.gain.setValueAtTime(v * 0.7, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        } else if (type === 'move') {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(300, now + 0.07);
+          g.gain.setValueAtTime(v * 0.55, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.085);
+        } else if (type === 'merge') {
+          // Satisfying woody pop + harmonic sparkle
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc1.type = 'sine';
+          osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(392, now);
+          osc1.frequency.exponentialRampToValueAtTime(659.25, now + 0.11);
+          osc2.frequency.setValueAtTime(587.33, now);
+          osc2.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(v * 1.1, now + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+          osc1.connect(g);
+          osc2.connect(g);
+          g.connect(audioCtx.destination);
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.2);
+          osc2.stop(now + 0.2);
+        } else if (type === 'win') {
+          [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'triangle';
+            const t = now + i * 0.09;
+            osc.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(v, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.48);
+          });
+        } else if (type === 'gameover') {
+          [329.63, 277.18, 220.00].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = 'sine';
+            const t = now + i * 0.14;
+            osc.frequency.setValueAtTime(freq, t);
+            g.gain.setValueAtTime(v * 0.85, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+            osc.connect(g);
+            g.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 0.38);
+          });
+        }
+      }
+
+      // Game State
+      let grid = emptyGrid();
+      let score = 0;
+      let best = Number(localStorage.getItem(STORAGE_BEST) || 0);
+      let won = false;
+      let keepPlaying = false;
+      let over = false;
+      let prevState = null;
+
+      function emptyGrid() {
+        return Array.from({ length: 4 }, () => [0, 0, 0, 0]);
+      }
+
+      function cloneGrid(g) {
+        return g.map(row => row.slice());
+      }
+
+      function hasSavedGame() {
+        try {
+          const raw = localStorage.getItem(STORAGE_GAME);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          return Array.isArray(data.grid) && data.grid.length === 4;
+        } catch {
+          return false;
+        }
+      }
+
+      function saveGame() {
+        try {
+          localStorage.setItem(STORAGE_GAME, JSON.stringify({
+            grid, score, won, keepPlaying, over
+          }));
+        } catch {}
+        updateResumeButton();
+      }
+
+      function loadGame() {
+        try {
+          const raw = localStorage.getItem(STORAGE_GAME);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          if (!Array.isArray(data.grid) || data.grid.length !== 4) return false;
+          grid = data.grid;
+          score = data.score || 0;
+          won = !!data.won;
+          keepPlaying = !!data.keepPlaying;
+          over = !!data.over;
+          prevState = null;
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function updateResumeButton() {
+        resumeBtn.disabled = !hasSavedGame();
+      }
+
+      function spawnTile(targetGrid = grid) {
+        const empties = [];
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            if (targetGrid[r][c] === 0) empties.push([r, c]);
+          }
+        }
+        if (empties.length === 0) return null;
+        const [r, c] = empties[Math.floor(Math.random() * empties.length)];
+        targetGrid[r][c] = Math.random() < 0.9 ? 2 : 4;
+        return `${r}-${c}`;
+      }
+
+      function startNewGame() {
+        grid = emptyGrid();
+        score = 0;
+        won = false;
+        keepPlaying = false;
+        over = false;
+        prevState = null;
+        const n1 = spawnTile();
+        const n2 = spawnTile();
+        hideOverlay();
+        saveGame();
+        render(new Set([n1, n2]), new Set());
+      }
+
+      function showOverlay(title, sub, allowContinue) {
+        overlayTitle.textContent = title;
+        overlaySub.textContent = sub;
+        overlayContinueBtn.style.display = allowContinue ? 'inline-flex' : 'none';
+        boardOverlay.classList.add('active');
+      }
+
+      function hideOverlay() {
+        boardOverlay.classList.remove('active');
+      }
+
+      function render(newSet = new Set(), mergedSet = new Set()) {
+        scoreVal.textContent = score;
+        if (score > best) {
+          best = score;
+          try { localStorage.setItem(STORAGE_BEST, String(best)); } catch {}
+        }
+        bestVal.textContent = best;
+        undoBtn.disabled = !prevState;
+
+        tilesLayer.innerHTML = '';
+        const layerSize = tilesLayer.clientWidth || 320;
+        const gap = window.innerWidth <= 420 ? 8 : 10;
+        const cellSize = (layerSize - gap * 3) / 4;
+
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            const val = grid[r][c];
+            if (val === 0) continue;
+
+            const tile = document.createElement('div');
+            const cls = val <= 2048 ? `tile-${val}` : 'tile-super';
+            tile.className = `tile ${cls}`;
+            const key = `${r}-${c}`;
+            if (newSet.has(key)) tile.classList.add('tile-new');
+            if (mergedSet.has(key)) tile.classList.add('tile-merged');
+
+            tile.style.width = `${cellSize}px`;
+            tile.style.height = `${cellSize}px`;
+            tile.style.transform = `translate(${c * (cellSize + gap)}px, ${r * (cellSize + gap)}px)`;
+
+            const digits = String(val).length;
+            let fSize = cellSize * 0.44;
+            if (digits === 3) fSize = cellSize * 0.36;
+            else if (digits === 4) fSize = cellSize * 0.30;
+            else if (digits >= 5) fSize = cellSize * 0.24;
+            tile.style.fontSize = `${fSize}px`;
+
+            tile.textContent = val;
+            tilesLayer.appendChild(tile);
+          }
+        }
+      }
+
+      function canMove() {
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 4; c++) {
+            if (grid[r][c] === 0) return true;
+            if (c < 3 && grid[r][c] === grid[r][c + 1]) return true;
+            if (r < 3 && grid[r][c] === grid[r + 1][c]) return true;
+          }
+        }
+        return false;
+      }
+
+      function slideLine(line) {
+        const filtered = line.filter(v => v !== 0);
+        const result = [];
+        const mergedIdx = [];
+        let gained = 0;
+
+        for (let i = 0; i < filtered.length; i++) {
+          if (i < filtered.length - 1 && filtered[i] === filtered[i + 1]) {
+            const val = filtered[i] * 2;
+            result.push(val);
+            mergedIdx.push(result.length - 1);
+            gained += val;
+            i++;
+          } else {
+            result.push(filtered[i]);
+          }
+        }
+        while (result.length < 4) result.push(0);
+        return { result, mergedIdx, gained };
+      }
+
+      function move(dir) {
+        if (over || settingsScreen.classList.contains('active') || !gameScreen.classList.contains('active')) return;
+        if (won && !keepPlaying) return;
+
+        const snapshot = { grid: cloneGrid(grid), score, won, keepPlaying, over };
+        let moved = false;
+        let totalGain = 0;
+        const mergedSet = new Set();
+
+        for (let i = 0; i < 4; i++) {
+          let line = [];
+          for (let j = 0; j < 4; j++) {
+            if (dir === 'left') line.push(grid[i][j]);
+            if (dir === 'right') line.push(grid[i][3 - j]);
+            if (dir === 'up') line.push(grid[j][i]);
+            if (dir === 'down') line.push(grid[3 - j][i]);
+          }
+
+          const { result, mergedIdx, gained } = slideLine(line);
+          totalGain += gained;
+
+          for (let j = 0; j < 4; j++) {
+            if (result[j] !== line[j]) moved = true;
+            if (dir === 'left') {
+              grid[i][j] = result[j];
+              if (mergedIdx.includes(j)) mergedSet.add(`${i}-${j}`);
+            } else if (dir === 'right') {
+              grid[i][3 - j] = result[j];
+              if (mergedIdx.includes(j)) mergedSet.add(`${i}-${3 - j}`);
+            } else if (dir === 'up') {
+              grid[j][i] = result[j];
+              if (mergedIdx.includes(j)) mergedSet.add(`${j}-${i}`);
+            } else if (dir === 'down') {
+              grid[3 - j][i] = result[j];
+              if (mergedIdx.includes(j)) mergedSet.add(`${3 - j}-${i}`);
+            }
+          }
+        }
+
+        if (!moved) return;
+
+        prevState = snapshot;
+        score += totalGain;
+        const spawned = spawnTile();
+        const newSet = spawned ? new Set([spawned]) : new Set();
+
+        if (totalGain > 0) playSFX('merge');
+        else playSFX('move');
+
+        render(newSet, mergedSet);
+
+        // Check win
+        if (!won) {
+          for (let r = 0; r < 4; r++) {
+            for (let c = 0; c < 4; c++) {
+              if (grid[r][c] === 2048) {
+                won = true;
+                playSFX('win');
+                showOverlay('You Win!', 'You reached 2048!', true);
+              }
+            }
+          }
+        }
+
+        // Check game over
+        if (!canMove()) {
+          over = true;
+          playSFX('gameover');
+          showOverlay('Game Over', `Final score: ${score}`, false);
+        }
+
+        saveGame();
+      }
+
+      // Navigation
+      function showScreen(screen) {
+        homeScreen.classList.toggle('active', screen === 'home');
+        gameScreen.classList.toggle('active', screen === 'game');
+        if (screen === 'game') {
+          requestAnimationFrame(() => render());
+        } else {
+          updateResumeButton();
+        }
+      }
+
+      // Event Listeners
+      startBtn.addEventListener('click', () => {
+        startMusicLoop();
+        playSFX('click');
+        startNewGame();
+        showScreen('game');
+      });
+
+      resumeBtn.addEventListener('click', () => {
+        if (!loadGame()) return;
+        startMusicLoop();
+        playSFX('click');
+        hideOverlay();
+        if (over) showOverlay('Game Over', `Final score: ${score}`, false);
+        else if (won && !keepPlaying) showOverlay('You Win!', 'You reached 2048!', true);
+        showScreen('game');
+      });
+
+      homeBtn.addEventListener('click', () => {
+        playSFX('click');
+        saveGame();
+        showScreen('home');
+      });
+
+      undoBtn.addEventListener('click', () => {
+        if (!prevState) return;
+        playSFX('click');
+        grid = prevState.grid;
+        score = prevState.score;
+        won = prevState.won;
+        keepPlaying = prevState.keepPlaying;
+        over = prevState.over;
+        prevState = null;
+        hideOverlay();
+        saveGame();
+        render();
+      });
+
+      restartBtn.addEventListener('click', () => {
+        playSFX('click');
+        startNewGame();
+      });
+
+      overlayRestartBtn.addEventListener('click', () => {
+        playSFX('click');
+        startNewGame();
+      });
+
+      overlayContinueBtn.addEventListener('click', () => {
+        playSFX('click');
+        keepPlaying = true;
+        hideOverlay();
+        saveGame();
+      });
+
+      // Settings Panel
+      openSettingsBtn.addEventListener('click', () => {
+        startMusicLoop();
+        playSFX('click');
+        settingsScreen.classList.add('active');
+        settingsScreen.setAttribute('aria-hidden', 'false');
+      });
+
+      closeSettingsBtn.addEventListener('click', () => {
+        playSFX('click');
+        settingsScreen.classList.remove('active');
+        settingsScreen.setAttribute('aria-hidden', 'true');
+      });
+
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          playSFX('click');
+          const tab = btn.dataset.tab;
+          tabBtns.forEach(b => b.classList.toggle('active', b === btn));
+          tabPanels.forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+        });
+      });
+
+      // Settings Controls
+      musicToggle.checked = prefs.musicOn;
+      musicVol.value = Math.round(prefs.musicVol * 100);
+      musicVolVal.textContent = `${musicVol.value}%`;
+      sfxToggle.checked = prefs.sfxOn;
+      sfxVol.value = Math.round(prefs.sfxVol * 100);
+      sfxVolVal.textContent = `${sfxVol.value}%`;
+
+      musicToggle.addEventListener('change', () => {
+        prefs.musicOn = musicToggle.checked;
+        savePrefs();
+        if (prefs.musicOn) startMusicLoop();
+        updateMusicGain();
+        playSFX('click');
+      });
+
+      musicVol.addEventListener('input', () => {
+        prefs.musicVol = Number(musicVol.value) / 100;
+        musicVolVal.textContent = `${musicVol.value}%`;
+        savePrefs();
+        updateMusicGain();
+      });
+
+      sfxToggle.addEventListener('change', () => {
+        prefs.sfxOn = sfxToggle.checked;
+        savePrefs();
+        if (prefs.sfxOn) playSFX('click');
+      });
+
+      sfxVol.addEventListener('input', () => {
+        prefs.sfxVol = Number(sfxVol.value) / 100;
+        sfxVolVal.textContent = `${sfxVol.value}%`;
+        savePrefs();
+      });
+
+      resetBestBtn.addEventListener('click', () => {
+        playSFX('click');
+        best = 0;
+        try { localStorage.removeItem(STORAGE_BEST); } catch {}
+        bestVal.textContent = '0';
+      });
+
+      // Keyboard Controls
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && settingsScreen.classList.contains('active')) {
+          closeSettingsBtn.click();
+          return;
+        }
+        const map = {
+          ArrowLeft: 'left', a: 'left', A: 'left',
+          ArrowRight: 'right', d: 'right', D: 'right',
+          ArrowUp: 'up', w: 'up', W: 'up',
+          ArrowDown: 'down', s: 'down', S: 'down'
+        };
+        if (map[e.key]) {
+          e.preventDefault();
+          startMusicLoop();
+          move(map[e.key]);
+        }
+      });
+
+      // Touch / Pointer Swipe Controls
+      let touchStartX = 0;
+      let touchStartY = 0;
+      boardShell.addEventListener('pointerdown', (e) => {
+        touchStartX = e.clientX;
+        touchStartY = e.clientY;
+        startMusicLoop();
+      });
+
+      boardShell.addEventListener('pointerup', (e) => {
+        const dx = e.clientX - touchStartX;
+        const dy = e.clientY - touchStartY;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          move(dx > 0 ? 'right' : 'left');
+        } else {
+          move(dy > 0 ? 'down' : 'up');
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (gameScreen.classList.contains('active')) render();
+      });
+
+      // Init
+      bestVal.textContent = best;
+      updateResumeButton();
+    })();
+  </script>
+</body>
+</html>
